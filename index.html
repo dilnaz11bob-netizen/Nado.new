@@ -1,1 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nado.new — AI Конструктор сайтов</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="h-screen bg-slate-950 text-white flex flex-col md:flex-row overflow-hidden font-sans">
 
+  <!-- Левая панель: Чат и генерация -->
+  <aside class="w-full md:w-80 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col p-4 bg-slate-900 shrink-0 max-h-[45vh] md:max-h-screen">
+    <h1 class="text-lg font-bold mb-3 text-indigo-400">Nado.new</h1>
+
+    <div id="chatLog" class="flex-1 overflow-y-auto space-y-2.5 text-sm mb-3 pr-1">
+      <div class="bg-slate-800/70 p-3 rounded-lg text-slate-300">
+        Опиши сайт, который хочешь создать. Например: «Лендинг для кофейни в тёмных тонах с меню и формой брони».
+      </div>
+    </div>
+
+    <textarea id="promptInput" rows="2" placeholder="Напиши, что создать или изменить..."
+      class="bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm outline-none resize-none mb-2 focus:border-indigo-500"></textarea>
+
+    <button id="generateBtn" class="bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition rounded-lg py-2.5 font-medium text-sm">
+      Сгенерировать сайт
+    </button>
+  </aside>
+
+  <!-- Правая панель: Предпросмотр и инструменты -->
+  <main class="flex-1 flex flex-col min-h-0">
+    <header class="h-12 border-b border-slate-800 bg-slate-900 px-3 flex items-center justify-between gap-2 shrink-0">
+      <button id="editToggleBtn" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-md border border-slate-700 transition">
+        Режим текста: ВЫКЛ
+      </button>
+      <button id="downloadBtn" class="text-xs bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-md font-medium transition">
+        Скачать HTML
+      </button>
+    </header>
+
+    <iframe id="previewFrame" class="flex-1 w-full bg-white border-0"></iframe>
+  </main>
+
+  <script>
+    let currentHtml = '';
+    let isEditMode = false;
+
+    const frame = document.getElementById('previewFrame');
+    const generateBtn = document.getElementById('generateBtn');
+    const editToggleBtn = document.getElementById('editToggleBtn');
+    const chatLog = document.getElementById('chatLog');
+    const promptInput = document.getElementById('promptInput');
+
+    function addMessage(text, classes) {
+      const div = document.createElement('div');
+      div.className = classes;
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    generateBtn.addEventListener('click', async () => {
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      addMessage(prompt, 'bg-indigo-900/50 p-2.5 rounded-lg text-right text-indigo-100');
+      promptInput.value = '';
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Генерирую...';
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, currentHtml })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          addMessage('Ошибка: ' + (data.error || 'не удалось получить ответ от сервера'), 'bg-red-950/70 border border-red-800 p-2.5 rounded-lg text-red-300');
+        } else if (data.html) {
+          currentHtml = data.html;
+          frame.srcdoc = currentHtml;
+          isEditMode = false;
+          editToggleBtn.textContent = 'Режим текста: ВЫКЛ';
+          editToggleBtn.classList.remove('bg-indigo-600');
+          addMessage('Готово! Сайт обновлён.', 'bg-slate-800/70 p-2.5 rounded-lg text-emerald-400');
+        } else {
+          addMessage('Сервер вернул пустой ответ.', 'bg-amber-950/70 p-2.5 rounded-lg text-amber-300');
+        }
+      } catch (err) {
+        addMessage('Ошибка сети: не удалось соединиться с /api/generate', 'bg-red-950/70 border border-red-800 p-2.5 rounded-lg text-red-300');
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Сгенерировать сайт';
+      }
+    });
+
+    // Включение/выключение прямого редактирования текста внутри iframe
+    editToggleBtn.addEventListener('click', () => {
+      const doc = frame.contentDocument || frame.contentWindow.document;
+      if (!doc || !doc.body) return;
+
+      isEditMode = !isEditMode;
+      doc.body.contentEditable = isEditMode ? 'true' : 'false';
+      editToggleBtn.textContent = `Режим текста: ${isEditMode ? 'ВКЛ' : 'ВЫКЛ'}`;
+      editToggleBtn.classList.toggle('bg-indigo-600', isEditMode);
+    });
+
+    // Скачивание готового файла с учётом ручных правок
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const doc = frame.contentDocument || frame.contentWindow.document;
+      if (!doc || !doc.documentElement) return;
+      const finalHtml = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'my-site.html';
+      a.click();
+    });
+  </script>
+</body>
+</html>
