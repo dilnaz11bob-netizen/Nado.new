@@ -20,11 +20,14 @@ export default async function handler(req, res) {
   ];
 
   try {
-    const apiUrl = '[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)';
-    const response = await fetch(apiUrl, {
+    const host = 'api.groq.com';
+    const path = '/openai/v1/chat/completions';
+    const endpoint = 'https://' + host + path;
+
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+        'Authorization': 'Bearer ' + process.env.GROQ_API_KEY,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -37,7 +40,7 @@ export default async function handler(req, res) {
 
     if (!response.ok || data.error) {
       return res.status(response.status || 400).json({
-        error: data.error?.message || `Ошибка Groq (код ${response.status})`
+        error: data.error?.message || ('Ошибка Groq (код ' + response.status + ')')
       });
     }
 
