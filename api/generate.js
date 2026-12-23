@@ -3,10 +3,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Метод не поддерживается' });
   }
 
-  const { prompt, currentHtml } = req.body;
+  const { prompt, currentHtml } = req.body || {};
 
   if (!process.env.GROQ_API_KEY) {
-    return res.status(500).json({ error: 'Ключ GROQ_API_KEY не найден в настройках хостинга!' });
+    return res.status(500).json({ error: 'Ключ GROQ_API_KEY не найден в Environment Variables на Vercel!' });
   }
 
   const messages = [
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: 'openai/gpt-oss-20b',
         messages: messages,
       }),
     });
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
 
     if (!response.ok || data.error) {
       return res.status(response.status || 400).json({
-        error: data.error?.message || 'Ошибка ответа от Groq'
+        error: data.error?.message || `Ошибка Groq (код ${response.status})`
       });
     }
 
@@ -49,6 +49,6 @@ export default async function handler(req, res) {
 
     res.status(200).json({ html: htmlCode });
   } catch (err) {
-    res.status(500).json({ error: 'Ошибка соединения с Groq' });
+    res.status(500).json({ error: 'Детали ошибки: ' + err.message });
   }
 }
