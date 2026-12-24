@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Метод не поддерживается' });
   }
 
-  const { prompt, aspectRatio = '1:1' } = req.body || {};
+  const { prompt, aspectRatio = '1:1', kind = 'auto' } = req.body || {};
 
   if (!prompt || typeof prompt !== 'string') {
     return res.status(400).json({ error: 'Нужен текстовый запрос (prompt)' });
@@ -23,6 +23,17 @@ export default async function handler(req, res) {
   };
 
   const dims = sizeMap[aspectRatio] || sizeMap['1:1'];
+  const cleanPrompt = prompt.trim().slice(0, 850);
+
+  const isTextureRequest =
+    kind === 'texture' ||
+    /\b(texture|fur|fluffy|gel|glossy|foam|cream|sand|caustics|holographic|fabric|velvet|ceramic glaze|bubbles|waves|ripples)\b/i.test(
+      cleanPrompt
+    );
+
+  const finalPrompt = isTextureRequest
+    ? `${cleanPrompt}, rich tactile material surface, intricate micro-details, soft directional studio lighting, depth and dimension, seamless edge-to-edge fill, high aesthetic editorial quality, no text, no watermark, no frame`
+    : `${cleanPrompt}, crisp editorial photography, natural lighting, clean composition, no text, no watermark`;
 
   try {
     const response = await fetch(
@@ -35,7 +46,7 @@ export default async function handler(req, res) {
           Accept: 'image/png'
         },
         body: JSON.stringify({
-          inputs: prompt.slice(0, 1000),
+          inputs: finalPrompt.slice(0, 1000),
           parameters: {
             width: dims.width,
             height: dims.height
