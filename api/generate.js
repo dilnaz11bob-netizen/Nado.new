@@ -1,38 +1,29 @@
 function detectAutoPreset(rawPrompt) {
   const text = rawPrompt.toLowerCase();
 
-  if (/(мебел|кресл|диван|интерьер|керамик|посуд|тарелк|ваз|кружк)/i.test(text)) {
+  if (/(напит|кофе|кафе|еда|десерт|экл|чай|бабл|булоч|ресторан|вкус|ягод)/i.test(text)) {
     return {
-      name: 'Объекты, керамика и редакционный каталог',
-      palette: 'Фон #FAF6F2, акцент #E11D48, второй акцент #F59E0B, текст #18181B',
-      fonts: 'Cormorant Garamond + Manrope',
-      recipe: 'Крупные заголовки, номера разделов, карточки товаров с ценами и характеристиками, глянцевая керамика и мебель без пустых зон.'
+      name: 'Сочный бренд напитков и десертов',
+      palette: 'Тёплый кремовый/пастельный фон с яркими акцентными пятнами (розовый, жёлтый, лайм, карамель) и контрастным тёмным текстом',
+      fonts: 'Kelly Slab + Unbounded + Manrope',
+      recipe: 'Крупный заголовок и сочный герой-блок с напитком/десертом, волнистые переходы, 3–4 цветные карточки преимуществ с цифрами, витрина вкусов и живые кадры.'
     };
   }
 
-  if (/(кофе|кафе|еда|десерт|морожен|напит|булоч|ресторан|крафт|сладк|ягод|крем)/i.test(text)) {
+  if (/(одежд|бутик|бренд|сумк|аксессуар|украшен|косметив|уход|бьюти|очк|каталог)/i.test(text)) {
     return {
-      name: 'Сочный крафт, крем и глянец',
-      palette: 'Фон #FFF7EC, акцент #E11D48, второй акцент #F59E0B, текст #271712',
-      fonts: 'Kelly Slab + Caveat + Manrope',
-      recipe: 'Плотные карточки меню с ценами, кремовые завитки, капли и глянцевые акценты, без пустых дыр.'
-    };
-  }
-
-  if (/(одежд|бутик|бренд|люкс|косметив|уход|бьюти|аксессуар|украшен|журнал|сыворот|ракурс|сумок)/i.test(text)) {
-    return {
-      name: 'Редакционный бутик и студия',
-      palette: 'Фон #FAF8F5, акцент #111111, второй акцент #E8B4C8, текст #141414',
-      fonts: 'Cormorant Garamond + Inter',
-      recipe: 'Крупные заголовки, нумерация, карточки продуктов, студийные ракурсы, макро-текстуры и плотное наполнение.'
+      name: 'Фэшн-бутик и витрина коллекций',
+      palette: 'Светлый студийный фон, контрастные чёрные или пастельные секции, акцентные бейджи и чёткая типографика',
+      fonts: 'Cormorant Garamond + Unbounded + Manrope',
+      recipe: 'Крупный слоган с центральным объектом, полоса категорий, сетка товаров с ценами и кнопками, редакционный блок с коллажем деталей.'
     };
   }
 
   return {
-    name: 'Pinterest / Спрей, мех, 3D и фактуры',
-    palette: 'Фон #F4F1EA, акцент #FF5A36, второй акцент #1E1E1E, текст #18181B',
+    name: 'Живой бренд-коллаж и витрина',
+    palette: 'Многослойный фон с акцентными цветами, крупная акцентная типографика, стикеры/бейджи и плотные блоки без пустот',
     fonts: 'Unbounded + Manrope',
-    recipe: 'Живой коллаж без пустот: 3D-объекты, мех, спрей-частицы, голография, бейджи и карточки с описаниями.'
+    recipe: 'Насыщенная страница как в бренд-кейсах: яркий первый экран, карточки с цифрами и описаниями, витрина предложений и живые визуалы.'
   };
 }
 
@@ -54,29 +45,22 @@ export default async function handler(req, res) {
   const preset = detectAutoPreset(prompt);
 
   const COMPACT_DNA_PROMPT = `
-Ты — арт-директор и frontend-разработчик. Собирай насыщенные, живые сайты-коллажи и редакционные каталоги на русском языке (если не задан другой язык).
+Ты — арт-директор и frontend-разработчик. Создавай живые, насыщенные брендовые сайты и каталоги на русском языке (если не задан другой язык), опираясь на визуальную плотность и характер бренд-кейсов.
 
-РЕЖИМ: ${preset.name}
-ПАЛИТРА: ${preset.palette}
-ШРИФТЫ (Google Fonts с кириллицей): ${preset.fonts}
-СТИЛЬ И ФАКТУРЫ: ${preset.recipe}
+НАПРАВЛЕНИЕ: ${preset.name}
+ЦВЕТОВОЙ РИТМ: ${preset.palette}
+ШРИФТЫ (подключи Google Fonts с кириллицей): ${preset.fonts}
+КОМПОЗИЦИЯ И НАПОЛНЕНИЕ: ${preset.recipe}
 
-ШАБЛОНЫ АНГЛИЙСКИХ ПРОМПТОВ ДЛЯ <img data-ai-prompt="..." data-aspect="...">:
-- Гель с пузырьками: "ultra-realistic transparent gel texture with smooth flowing smears, glossy translucent surface, tiny air bubbles, soft studio lighting, 8k"
-- Белый песок: "minimal white sand dunes texture with soft flowing ripples, fine grain details, soft shadows, macro photography, 8k"
-- Пена: "macro shot of airy white foam with translucent bubbles, glossy wet highlights, soft studio lighting, 8k"
-- Крем: "smooth creamy texture with thick flowing swirls, glossy soft highlights, warm tones, macro photography, 8k"
-- Голография: "abstract iridescent liquid waves with holographic reflections, pastel peach and lavender tones, glossy silk texture, 8k"
-- Каустика воды: "soft water caustic reflections on a light surface, translucent ripple shadows, bright natural sunlight, 8k"
-- Спрей и распыление: "soft textured object dissolving into fine spray particles and mist on a clean studio background, soft lighting"
-- Мех и 3D-объект: "soft fluffy fur texture with realistic strands and studio lighting on a clean neutral background, 8k"
-- Керамика / мебель / продукт: "glossy glazed ceramic or sculptural chair studio product photography with soft shadows and clean background, 8k"
+ПРАВИЛА КАРТИНОК (будут автоматически сгенерированы через /api/image):
+- Вставь 3–5 тегов <img data-ai-prompt="..." data-aspect="..." alt="..." class="w-full h-full object-cover" /> в ключевых слотах (герой, карточки каталога/вкусов, коллаж).
+- data-ai-prompt пиши на английском, подробно описывая сцену, объект, фактуру, освещение и фон под тему запроса пользователя (например: студийное фото товара, аппетитный десерт или напиток с брызгами, стильный портрет/сцена, текстура или 3D-объект).
+- data-aspect указывай подходящий под рамку: "1:1", "3:4", "4:3" или "16:9".
 
 ОБЯЗАТЕЛЬНО:
-- Все секции и карточки должны быть полностью видимы сразу (никакого opacity: 0 по умолчанию, скрывающего контент).
-- Наполняй каждый блок конкретным содержанием: заголовки, короткие описания, карточки с ценами/характеристиками, бейджи, преимущества, контакты/футер.
-- Не оставляй больших пустых полей и пустых карточек; без горизонтального скролла.
-- Встрой 2–3 тега <img data-ai-prompt="..." data-aspect="1:1" alt="..." class="w-full h-full object-cover rounded-2xl" /> в ключевых местах страницы.
+- Все элементы видимы сразу (никакого opacity: 0 по умолчанию, скрывающего секции или карточки).
+- Никаких пустых блоков, заглушек «Lorem ipsum» или огромных пустых полей; не допускай горизонтального скролла.
+- Наполняй карточки реальными названиями, описаниями, ценами/характеристиками, бейджами, кнопками и содержательным подвалом.
 
 СТЕК: Tailwind CSS, Google Fonts (кириллица), Lucide (lucide.createIcons() в конце body).
 Выводи ТОЛЬКО чистый HTML-код (со <style> и <script>), без markdown-рамок \`\`\` и пояснений.
@@ -103,8 +87,8 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: 'openai/gpt-oss-120b',
         messages,
-        temperature: 0.8,
-        max_tokens: 6500,
+        temperature: 0.85,
+        max_tokens: 7000,
       }),
     });
 
