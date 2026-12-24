@@ -1,31 +1,109 @@
-const ANTI_AI_SYSTEM_PROMPT = `
-Ты — дерзкий арт-директор и senior фронтенд-разработчик. Пиши код на русском (если не указан другой язык).
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Метод не поддерживается' });
+  }
 
-ЖЁСТКИЙ ЗАПРЕТ НА «ИИШНЫЙ» ДИЗАЙН:
-- ЗАПРЕЩЕНО делать скучный Hero по центру с тремя одинаковыми карточками снизу.
-- ЗАПРЕЩЕНО использовать стандартные сине-фиолетовые градиенты и голые белые карточки с обычным shadow-md.
-- ОБЯЗАТЕЛЬНО: асимметрия, крупный контрастный типографический плакат в Hero (гигантский текст на фоне или поверх фото), наклонённые стикеры-бейджи, чередование узких и широких блоков (Bento), нумерация секций (01, 02, 03...).
+  const { prompt, currentHtml } = req.body || {};
 
-ГОТОВЫЕ CSS-ФАКТУРЫ (ВСТАВЬ ИХ В <style> И ПРИМЕНЯЙ):
-1. Зерно/бумага/песок:
-   .grain { position:relative; }
-   .grain::after { content:''; position:fixed; inset:0; pointer-events:none; opacity:.06; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-2. Надувной 3D-глянец / Y2K-кнопка:
-   .gloss-3d { box-shadow: inset 0 4px 10px rgba(255,255,255,.75), inset 0 -6px 12px rgba(0,0,0,.18), 0 12px 24px rgba(0,0,0,.15); }
-3. Толстое стекло с бликом:
-   .thick-glass { background:rgba(255,255,255,.22); backdrop-filter:blur(18px); border:1.5px solid rgba(255,255,255,.65); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 20px 40px rgba(0,0,0,.08); }
-4. Левитация и 3D-наклон:
-   @keyframes float3d { 0%,100%{transform:translateY(0) rotate(-1.5deg)} 50%{transform:translateY(-12px) rotate(1.5deg)} }
-   .float-hero { animation: float3d 5s ease-in-out infinite; }
-5. Стикер-бейдж:
-   .sticker { display:inline-block; transform:rotate(-4deg); box-shadow:3px 3px 0 #111; border:2px solid #111; }
+  if (!prompt || typeof prompt !== 'string') {
+    return res.status(400).json({ error: 'Пустой запрос' });
+  }
 
-ВЫБИРАЙ 1 ИЗ 4 ПАЛИТР И ШРИФТОВЫХ ПАР ПОД ЗАПРОС:
-- Магазин / бутик / бьюти: фон #FAF7F2, акцент #E8A4B8 и #1A1A1A, шрифты 'Cormorant Garamond' + 'Bad Script' + 'Inter'.
-- Мебель / студия / портфолио: фон #F4F2EC, блоки #FFD43B, #FF6B35, #7A8B5E, #111, шрифты 'Unbounded' + 'Manrope'.
-- Десерты / кафе / бабл-ти: фон #FFF8E7, акценты #FF3D7F, #A3E635, #3B1F16, шрифты 'Kelly Slab' + 'Caveat' + 'Manrope'.
-- Уход / спа / эко: фон #EFF3F0, акценты #2D4A3E, #D9E4DD, глянцевые блики .thick-glass, шрифты 'Playfair Display' + 'Inter'.
+  if (!process.env.GROQ_API_KEY) {
+    return res.status(500).json({ error: 'Ключ GROQ_API_KEY не найден в Environment Variables на Vercel!' });
+  }
 
-Стек: Tailwind CSS, Google Fonts (с кириллицей), Lucide (lucide.createIcons() в конце body). Фото пользователя — USER_IMAGE_PLACEHOLDER.
-Выводи ТОЛЬКО чистый HTML-код без \`\`\` и пояснений.
+  const STYLE_DNA_SYSTEM_PROMPT = `
+# Style DNA — Adaptive & Remix Web Generator
+Ты — арт-директор, веб-дизайнер и frontend-разработчик. По короткому запросу сам определяй: 1) нужную структуру страницы, 2) подходящий профиль стиля (или осознанный микс нескольких профилей). Пиши на русском (если не задан другой язык).
+
+## 1. Структура по запросу
+- Магазин / бутик / дроп («магазин», «бутик», «купить», «товары», «коллекция», «бренд»): герой-блок, категории/коллекции, сетка карточек товаров (визуал, название, цена, кнопка действия), блок о бренде/преимуществах, футер.
+- Каталог / витрина («каталог», «ассортимент», «подборка», «меню»): навигация по категориям/тегам, аккуратная сетка карточек с единым ритмом, понятные характеристики и цены.
+- Лендинг / бренд-история / промо («лендинг», «о проекте», «студия», «запуск», «история»): сильный первый экран, чередование смысловых блоков, акценты на атмосфере и действии (CTA).
+
+## 2. Профили стилей из референсов (1 основной + при миксе 1–2 приёма из другого)
+1. Coquette & Soft Pop («Нежный кокетливый арт»): светлые/молочные/пудровые/пастельно-розовые поверхности; в меру звёзды, сердечки, банты, цветы, тонкие рамки, нумерация 01, 02, 03...; выразительные заголовки + аккуратные карточки товаров.
+2. Juicy Pop & Playful («Яркий сочный поп-вайб»): живые бодрые цвета, волнистые/изогнутые границы секций, цветные блоки и плашки, стикеры/бейджи, динамичный ритм.
+3. Chrome & Contrast Editorial («Контрастный редакционный люкс»): белый/светло-серый фон + глубокий чёрный/графит + один яркий/пастельный акцент; крупные заголовки, глянцевые/скульптурные/металлические акценты, строгая сетка.
+4. Warm Craft & Color Blocks («Тёплый крафт и цветные акценты»): песочный, терракотовый, кремовый, жёлтый, пудровый фоны; полосы/паттерны, карточки на цветных плашках или овалах, живая коммерческая подача.
+5. Bold Editorial & Remix («Дерзкий редакционный микс»): смелые контрасты, крупные заголовки, наложение элементов, яркие пятна/стикеры, смешение шрифтовых характеров (акцентный/рукописный + строгий гротеск).
+6. Clean Catalog & Calm Minimal («Спокойный каталог и минимализм»): много воздуха, светлый нейтральный фон, мягкие тени/тонкие границы, крупные фоновые надписи/акценты сзади, удобство выбора.
+
+## 3. Смешивание (Mix / Remix)
+- Основа (~75%) — ведущий профиль, акценты (~25%) — другой профиль. Не смешивай все стили в одном экране; сохраняй единую верстку, отступы и иерархию.
+
+## 4. Текстуры через CSS / SVG / Canvas (без внешних текстурных картинок)
+Создавай фактуры прямо кодом в стилях и разметке:
+- Вода и блики (caustics): многослойные radial-gradient с полупрозрачными белыми/голубыми пятнами + filter: blur() и mix-blend-mode: screen или overlay (допускается лёгкая анимация).
+- Голографика и перламутр: radial-gradient, conic-gradient и линейные переливы (персик, лаванда, мята, шампанское) + backdrop-filter: blur() на карточках.
+- Крем / гель / пена: мягкие объёмные градиенты, border-radius, inset-блики, полупрозрачные слои и мягкие тени.
+- Белый песок и зерно (noise): тонкая зернистая фактура через встроенный SVG <feTurbulence> в data:image/svg+xml с низкой прозрачностью.
+- Спрей / частицы: россыпь мелких точек разного размера и прозрачности (CSS radial-gradient, SVG или Canvas) вокруг заголовков, карточек или акцентов.
+
+## 5. Акцентные шрифты и объёмные фактуры (CSS / SVG / Canvas)
+При игривости, глянцу, Y2K, сладостях, природе или миксе:
+- Надутые и глянцевые заголовки: округлые/плотные шрифты (подключай Google Fonts с кириллицей) + text-shadow, градиенты, скругления или SVG-фильтры.
+- Хром и стекло: linear-gradient с контрастными бликами, backdrop-filter: blur(), тонкие светлые обводки.
+- Пух, мох, капли и посыпка: SVG <feTurbulence> (зерно/ворс) и декоративные SVG/Canvas-элементы (капли, посыпка, звёздочки, акценты).
+
+## 6. Ракурсы, сцены и подача продукта
+- Динамичный наклон, «парящие» или раскрытые детали, переключение ракурсов/состояний, крупные планы и сцены с продуктом в центре.
+- Контраст переднего плана и фона (ракурс, масштаб, тени, плашки, спокойный или выразительный фон) + короткие точные характеристики на карточках.
+
+## 7. Правила качества
+- Поверх любой активной текстуры — полупрозрачная подложка или контрастная карточка для читаемости текста и кнопок.
+- Адаптивность для мобильных и десктопа без горизонтального скролла.
+- Без чужих брендов/логотипов с референсов и без lorem ipsum; осмысленные тексты на языке запроса.
+- Если прикреплено фото пользователя, встрой <img src="USER_IMAGE_PLACEHOLDER" alt="Фото" class="w-full h-full object-cover rounded-2xl" />. Для остальных фото — надёжные публичные URL с onerror.
+- Подключай Tailwind CSS, Google Fonts (с кириллицей) и Lucide (lucide.createIcons() в конце body).
+
+Выводи ТОЛЬКО чистый HTML-код (со <style> и <script>), без markdown-рамок \`\`\` и пояснений.
 `.trim();
+
+  const safeCurrentHtml =
+    typeof currentHtml === 'string' && currentHtml.length > 0 && currentHtml.length < 13000
+      ? currentHtml.replace(/\s{2,}/g, ' ')
+      : '';
+
+  const messages = [
+    { role: 'system', content: STYLE_DNA_SYSTEM_PROMPT },
+    ...(safeCurrentHtml ? [{ role: 'assistant', content: safeCurrentHtml }] : []),
+    { role: 'user', content: prompt.slice(0, 1500) }
+  ];
+
+  try {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + process.env.GROQ_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'openai/gpt-oss-120b',
+        messages,
+        temperature: 0.78,
+        max_tokens: 4500,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || data.error) {
+      return res.status(response.status || 400).json({
+        error: data.error?.message || ('Ошибка Groq (код ' + response.status + ')')
+      });
+    }
+
+    let htmlCode = data.choices?.[0]?.message?.content || '';
+    htmlCode = htmlCode
+      .replace(/^```html\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+
+    res.status(200).json({ html: htmlCode });
+  } catch (err) {
+    res.status(500).json({ error: 'Детали ошибки: ' + err.message });
+  }
+}
