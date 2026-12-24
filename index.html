@@ -3,539 +3,299 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ИИ-Конструктор сайтов</title>
+  <title>Nado.new</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
+
+    /* Анимация трёх точек во время размышления ИИ */
+    .thinking-dots span {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 4px;
+      border-radius: 9999px;
+      background-color: #9ca3af;
+      animation: bounce 1.4s infinite ease-in-out both;
+    }
+    .thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1.1); opacity: 1; }
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0094a8;
-      height: 100dvh;
-      overflow: hidden;
-      position: relative;
-      user-select: none;
+    /* Нижняя панель с плавным выездом */
+    #bottomSheet {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #bottomSheet.collapsed {
+      transform: translateY(calc(100% - 34px));
     }
 
-    /* ===== БИРЮЗОВАЯ ОБЛАСТЬ ДЛЯ САЙТА ===== */
-    #preview-area {
-      width: 100%;
-      height: 100%;
-      background-color: #0094a8;
-      position: relative;
-    }
-
-    #site-frame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: none;
-      background: #fff;
-    }
-
-    #empty-state {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 24px 160px;
-      text-align: center;
-      color: #fff;
-    }
-
-    #empty-state h2 {
-      font-size: 22px;
-      margin-bottom: 8px;
-    }
-
-    #empty-state p {
-      font-size: 14px;
-      opacity: 0.9;
-      max-width: 300px;
-      line-height: 1.45;
-    }
-
-    /* ===== ПРАВАЯ ПАЛОЧКА И ПРОЗРАЧНОЕ МЕНЮ ===== */
-    #side-handle {
-      position: fixed;
-      right: 6px;
-      top: 42%;
-      transform: translateY(-50%);
-      width: 8px;
-      height: 76px;
-      background: rgba(230, 230, 230, 0.92);
-      border-radius: 999px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-      cursor: pointer;
-      z-index: 60;
-      transition: right 0.3s ease;
-    }
-
-    #side-handle.shifted {
-      right: 214px;
-    }
-
-    #side-drawer {
-      position: fixed;
-      top: 50%;
-      right: -210px;
-      transform: translateY(-50%);
-      width: 196px;
-      padding: 18px 14px;
-      background: rgba(255, 255, 255, 0.22);
+    /* Боковая стеклянная панель */
+    #sidePanel {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      border-radius: 26px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      z-index: 55;
-      transition: right 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-      color: #fff;
     }
-
-    #side-drawer.open {
-      right: 12px;
-    }
-
-    .drawer-btn {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      background: rgba(255, 255, 255, 0.28);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-    }
-
-    .drawer-btn.active {
-      background: rgba(255, 46, 138, 0.8);
-      border-color: #fff;
-    }
-
-    .api-box {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 4px;
-    }
-
-    .api-box label {
-      font-size: 11px;
-      font-weight: 600;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-    }
-
-    .api-box input {
-      width: 100%;
-      padding: 7px 9px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.6);
-      background: rgba(0,0,0,0.25);
-      color: #fff;
-      font-size: 12px;
-      outline: none;
-    }
-
-    .api-box input::placeholder {
-      color: rgba(255,255,255,0.65);
-    }
-
-    /* ===== НИЖНЯЯ ВЫДВИЖНАЯ БЕЛАЯ ПАНЕЛЬ (БЕЗ ЧАТА) ===== */
-    #bottom-sheet {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: #ffffff;
-      border-radius: 26px 26px 0 0;
-      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.18);
-      padding: 10px 16px 18px;
-      z-index: 50;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    #bottom-sheet.collapsed {
-      transform: translateY(calc(100% - 30px));
-    }
-
-    #sheet-handle {
-      width: 100%;
-      padding: 4px 0 8px;
-      display: flex;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    #sheet-handle::before {
-      content: "";
-      width: 84px;
-      height: 6px;
-      border-radius: 999px;
-      background: #d2d6dc;
-    }
-
-    #preview-thumbs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    #preview-thumbs:empty {
-      display: none;
-    }
-
-    .thumb {
-      position: relative;
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #e0e4e8;
-    }
-
-    .thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .thumb button {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(0, 0, 0, 0.65);
-      color: #fff;
-      font-size: 11px;
-      cursor: pointer;
-    }
-
-    .prompt-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    #add-photo-btn {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      border: none;
-      background: #d9dadb;
-      color: #222;
-      font-size: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .prompt-box {
-      flex: 1;
-      background: #d9dadb;
-      border-radius: 26px;
-      height: 54px;
-      display: flex;
-      align-items: center;
-      padding: 0 8px 0 18px;
-      gap: 8px;
-    }
-
-    #prompt-input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 15px;
-      color: #1f2933;
-      min-width: 0;
-    }
-
-    #send-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: none;
-      background: #0094a8;
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* ===== ТОЛЬКО ТРИ ТОЧКИ И СТАТУС РАБОТЫ ===== */
-    .status-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 18px;
-      padding-left: 2px;
-    }
-
-    .dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .dots span {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #c8cccf;
-      display: inline-block;
-    }
-
-    .dots.thinking span {
-      background: #0094a8;
-      animation: bounce 1.1s infinite ease-in-out;
-    }
-
-    .dots.thinking span:nth-child(2) { animation-delay: 0.16s; }
-    .dots.thinking span:nth-child(3) { animation-delay: 0.32s; }
-
-    @keyframes bounce {
-      0%, 80%, 100% { transform: translateY(0); }
-      40% { transform: translateY(-6px); }
-    }
-
-    #status-label {
-      font-size: 12px;
-      color: #6b7280;
-    }
-
-    #status-label.error {
-      color: #dc2626;
+    #sidePanel.closed {
+      transform: translate(100%, -50%);
     }
   </style>
 </head>
-<body>
+<body class="relative w-full h-full bg-[#008e9b]">
 
-  <!-- Область отображения готового сайта -->
-  <main id="preview-area">
-    <div id="empty-state">
-      <h2>ИИ-Конструктор сайтов</h2>
-      <p>Напиши промт внизу и прикрепи фото через «+». Вставь Gemini API-ключ в правой прозрачной панели, и я сразу соберу сайт.</p>
+  <!-- Полноэкранная зона предпросмотра сайта -->
+  <iframe id="previewFrame" class="w-full h-full border-0 bg-[#008e9b]"></iframe>
+
+  <!-- Вертикальный хвостик справа -->
+  <button id="sideHandle" aria-label="Открыть инструменты"
+    class="fixed right-0 top-1/2 -translate-y-1/2 z-40 w-3 h-20 bg-white/75 hover:bg-white rounded-l-full shadow-lg transition-all active:scale-95"></button>
+
+  <!-- Прозрачная боковая панель (инструменты) -->
+  <div id="sidePanel" class="closed fixed right-3 top-1/2 -translate-y-1/2 z-50 w-56 rounded-3xl bg-white/25 border border-white/40 shadow-2xl p-3 text-white flex flex-col gap-2">
+    <div class="flex items-center justify-between px-1 pb-1 border-b border-white/20">
+      <span class="text-xs font-semibold tracking-wide uppercase opacity-90">Инструменты</span>
+      <button id="closeSideBtn" class="p-1 rounded-full hover:bg-white/20 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
     </div>
-    <iframe id="site-frame"></iframe>
-  </main>
 
-  <!-- Правая палочка и прозрачная панель -->
-  <div id="side-handle" title="Открыть инструменты"></div>
-  <aside id="side-drawer">
-    <button class="drawer-btn" id="pencil-btn">✏️ Правка текста</button>
-    <div class="api-box">
-      <label for="api-key-input">Gemini API Key:</label>
-      <input type="password" id="api-key-input" placeholder="AIza..." />
+    <button id="quickEditBtn" class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/20 hover:bg-white/30 transition text-left text-sm font-medium">
+      <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0">
+        <i data-lucide="pencil" class="w-4 h-4"></i>
+      </span>
+      <span>Изменить через ИИ</span>
+    </button>
+
+    <button id="editTextBtn" class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/15 hover:bg-white/25 transition text-left text-sm">
+      <span class="w-8 h-8 rounded-xl bg-sky-400 text-white flex items-center justify-center shrink-0">
+        <i data-lucide="type" class="w-4 h-4"></i>
+      </span>
+      <span id="editTextLabel">Правка текста: ВЫКЛ</span>
+    </button>
+
+    <button id="downloadBtn" class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/15 hover:bg-white/25 transition text-left text-sm">
+      <span class="w-8 h-8 rounded-xl bg-emerald-400 text-slate-900 flex items-center justify-center shrink-0">
+        <i data-lucide="download" class="w-4 h-4"></i>
+      </span>
+      <span>Скачать HTML</span>
+    </button>
+  </div>
+
+  <!-- Нижняя выдвижная панель (чат/промт) -->
+  <div id="bottomSheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-[28px] shadow-[0_-10px_40px_rgba(0,0,0,0.18)] px-4 pt-2 pb-5">
+    <!-- Хвостик для сворачивания/разворачивания -->
+    <button id="sheetHandle" class="w-full py-2 flex justify-center items-center cursor-pointer focus:outline-none">
+      <span class="w-16 h-1.5 bg-gray-300 rounded-full"></span>
+    </button>
+
+    <!-- Превью прикреплённого фото (если выбрано) -->
+    <div id="imagePreviewWrap" class="hidden mb-2 flex items-center gap-2 bg-gray-100 p-1.5 rounded-2xl w-fit">
+      <img id="imagePreview" src="" alt="Фото" class="w-10 h-10 object-cover rounded-xl" />
+      <button id="removeImageBtn" class="p-1 text-gray-500 hover:text-red-500">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
     </div>
-  </aside>
 
-  <!-- Нижняя выдвижная белая панель -->
-  <section id="bottom-sheet">
-    <div id="sheet-handle" title="Спрятать/показать панель"></div>
+    <!-- Ряд с плюсиком и полем ввода -->
+    <div class="flex items-center gap-2.5">
+      <input type="file" id="imageInput" accept="image/*" class="hidden" />
+      <button id="attachBtn" title="Прикрепить фото"
+        class="w-12 h-12 rounded-full bg-gray-200 hover:bg-gray-300 active:scale-95 transition flex items-center justify-center shrink-0 text-gray-800">
+        <i data-lucide="plus" class="w-6 h-6"></i>
+      </button>
 
-    <div id="preview-thumbs"></div>
-
-    <div class="prompt-row">
-      <input type="file" id="photo-input" accept="image/*" multiple hidden />
-      <button id="add-photo-btn" title="Добавить фото">+</button>
-      <div class="prompt-box">
-        <input type="text" id="prompt-input" placeholder="Опиши сайт или правку..." />
-        <button id="send-btn">➤</button>
+      <div class="flex-1 bg-gray-200 rounded-3xl flex items-center px-4 py-2 min-h-[48px]">
+        <input id="promptInput" type="text" placeholder="Опиши сайт или что изменить..."
+          class="w-full bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500" />
+        <button id="sendBtn" class="ml-2 w-8 h-8 rounded-full bg-[#008e9b] hover:bg-[#007682] text-white flex items-center justify-center shrink-0 transition">
+          <i data-lucide="arrow-up" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
 
-    <div class="status-row">
-      <div class="dots" id="ai-dots"><span></span><span></span><span></span></div>
-      <span id="status-label"></span>
+    <!-- Блок размышлений ИИ (показывается ТОЛЬКО во время генерации) -->
+    <div id="thinkingBox" class="hidden mt-3 flex items-center gap-2 px-1">
+      <div class="thinking-dots"><span></span><span></span><span></span></div>
+      <span id="thinkingText" class="text-xs font-medium text-gray-500">Думаю...</span>
     </div>
-  </section>
+
+    <!-- Короткий статус/ошибка -->
+    <div id="statusMsg" class="hidden mt-2 text-xs px-2 py-1.5 rounded-xl"></div>
+  </div>
 
   <script>
-    const bottomSheet = document.getElementById("bottom-sheet");
-    const sheetHandle = document.getElementById("sheet-handle");
-    const sideHandle = document.getElementById("side-handle");
-    const sideDrawer = document.getElementById("side-drawer");
-    const pencilBtn = document.getElementById("pencil-btn");
-    const apiKeyInput = document.getElementById("api-key-input");
+    lucide.createIcons();
 
-    const emptyState = document.getElementById("empty-state");
-    const siteFrame = document.getElementById("site-frame");
-
-    const addPhotoBtn = document.getElementById("add-photo-btn");
-    const photoInput = document.getElementById("photo-input");
-    const previewThumbs = document.getElementById("preview-thumbs");
-    const promptInput = document.getElementById("prompt-input");
-    const sendBtn = document.getElementById("send-btn");
-    const aiDots = document.getElementById("ai-dots");
-    const statusLabel = document.getElementById("status-label");
-
-    let uploadedPhotos = [];
-    let currentHtml = "";
+    let currentHtml = '';
+    let attachedImage = null;
     let isEditMode = false;
+    let thinkingTimer = null;
 
-    apiKeyInput.value = localStorage.getItem("gemini_api_key") || "";
-    apiKeyInput.addEventListener("input", () => {
-      localStorage.setItem("gemini_api_key", apiKeyInput.value.trim());
+    const frame = document.getElementById('previewFrame');
+    const bottomSheet = document.getElementById('bottomSheet');
+    const sheetHandle = document.getElementById('sheetHandle');
+    const sidePanel = document.getElementById('sidePanel');
+    const sideHandle = document.getElementById('sideHandle');
+    const closeSideBtn = document.getElementById('closeSideBtn');
+    const attachBtn = document.getElementById('attachBtn');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreviewWrap = document.getElementById('imagePreviewWrap');
+    const imagePreview = document.getElementById('imagePreview');
+    const removeImageBtn = document.getElementById('removeImageBtn');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const thinkingBox = document.getElementById('thinkingBox');
+    const thinkingText = document.getElementById('thinkingText');
+    const statusMsg = document.getElementById('statusMsg');
+
+    // Сворачивание / разворачивание нижней панели по нажатию на хвостик
+    sheetHandle.addEventListener('click', () => {
+      bottomSheet.classList.toggle('collapsed');
     });
 
-    sheetHandle.addEventListener("click", () => bottomSheet.classList.toggle("collapsed"));
-
-    sideHandle.addEventListener("click", () => {
-      sideDrawer.classList.toggle("open");
-      sideHandle.classList.toggle("shifted");
+    // Открытие / закрытие боковой прозрачной панели
+    sideHandle.addEventListener('click', () => {
+      sidePanel.classList.remove('closed');
+      sideHandle.classList.add('hidden');
+    });
+    closeSideBtn.addEventListener('click', () => {
+      sidePanel.classList.add('closed');
+      sideHandle.classList.remove('hidden');
     });
 
-    pencilBtn.addEventListener("click", () => {
+    // Кнопка "Карандашик" — открывает нижнюю панель для правки через ИИ
+    document.getElementById('quickEditBtn').addEventListener('click', () => {
+      sidePanel.classList.add('closed');
+      sideHandle.classList.remove('hidden');
+      bottomSheet.classList.remove('collapsed');
+      promptInput.placeholder = 'Напиши ИИ, что изменить на сайте...';
+      promptInput.focus();
+    });
+
+    // Включение ручной правки текста
+    document.getElementById('editTextBtn').addEventListener('click', () => {
+      const doc = frame.contentDocument || frame.contentWindow.document;
+      if (!doc || !doc.body) return;
       isEditMode = !isEditMode;
-      pencilBtn.classList.toggle("active", isEditMode);
-      const doc = siteFrame.contentDocument;
-      if (doc && doc.body) {
-        doc.designMode = isEditMode ? "on" : "off";
-      }
+      doc.body.contentEditable = isEditMode ? 'true' : 'false';
+      document.getElementById('editTextLabel').textContent = `Правка текста: ${isEditMode ? 'ВКЛ' : 'ВЫКЛ'}`;
     });
 
-    addPhotoBtn.addEventListener("click", () => photoInput.click());
-    photoInput.addEventListener("change", (e) => {
-      Array.from(e.target.files).forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          uploadedPhotos.push(ev.target.result);
-          renderThumbs();
-        };
-        reader.readAsDataURL(file);
-      });
-      photoInput.value = "";
+    // Скачивание HTML
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const doc = frame.contentDocument || frame.contentWindow.document;
+      if (!doc || !doc.documentElement) return;
+      const finalHtml = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nado-site.html';
+      a.click();
     });
 
-    function renderThumbs() {
-      previewThumbs.innerHTML = "";
-      uploadedPhotos.forEach((src, i) => {
-        const div = document.createElement("div");
-        div.className = "thumb";
-        div.innerHTML = `<img src="${src}" /><button type="button">×</button>`;
-        div.querySelector("button").onclick = () => {
-          uploadedPhotos.splice(i, 1);
-          renderThumbs();
-        };
-        previewThumbs.appendChild(div);
-      });
-    }
-
-    function setStatus(text, isError = false, thinking = false) {
-      statusLabel.textContent = text;
-      statusLabel.classList.toggle("error", isError);
-      aiDots.classList.toggle("thinking", thinking);
-    }
-
-    function injectPhotos(html, photos) {
-      let result = html;
-      photos.forEach((src, i) => {
-        result = result.replaceAll(`__PHOTO_${i + 1}__`, src);
-      });
-      return result;
-    }
-
-    function stripMarkdown(code) {
-      return code
-        .replace(/^```html\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/\s*```$/i, "")
-        .trim();
-    }
-
-    function showSite(html) {
-      currentHtml = html;
-      emptyState.style.display = "none";
-      siteFrame.style.display = "block";
-      siteFrame.srcdoc = html;
-      siteFrame.onload = () => {
-        if (isEditMode && siteFrame.contentDocument) {
-          siteFrame.contentDocument.designMode = "on";
-        }
+    // Выбор своего фото через "+"
+    attachBtn.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedImage = reader.result;
+        imagePreview.src = attachedImage;
+        imagePreviewWrap.classList.remove('hidden');
       };
+      reader.readAsDataURL(file);
+    });
+    removeImageBtn.addEventListener('click', () => {
+      attachedImage = null;
+      imageInput.value = '';
+      imagePreviewWrap.classList.add('hidden');
+    });
+
+    // Пошаговый показ того, что делает ИИ (исчезает после ответа)
+    const steps = [
+      'Анализирую твой запрос...',
+      'Подбираю палитру и 3D-текстуры...',
+      'Выстраиваю удобную структуру блоков...',
+      'Добавляю анимации и интерактив...',
+      'Проверяю код и адаптирую под экран...'
+    ];
+
+    function startThinking() {
+      let i = 0;
+      thinkingText.textContent = steps[0];
+      thinkingBox.classList.remove('hidden');
+      statusMsg.classList.add('hidden');
+      thinkingTimer = setInterval(() => {
+        i = (i + 1) % steps.length;
+        thinkingText.textContent = steps[i];
+      }, 2200);
     }
 
+    function stopThinking() {
+      clearInterval(thinkingTimer);
+      thinkingBox.classList.add('hidden');
+    }
+
+    function showStatus(text, isError = false) {
+      statusMsg.textContent = text;
+      statusMsg.className = isError
+        ? 'mt-2 text-xs px-3 py-1.5 rounded-xl bg-red-100 text-red-700'
+        : 'mt-2 text-xs px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-700';
+    }
+
+    // Отправка запроса на генерацию
     async function handleSend() {
-      const text = promptInput.value.trim();
-      const photos = [...uploadedPhotos];
-      if (!text && photos.length === 0) return;
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
 
-      const apiKey = apiKeyInput.value.trim();
-      if (!apiKey) {
-        setStatus("Вставь Gemini API Key в правой панели", true, false);
-        return;
-      }
-
-      promptInput.value = "";
-      uploadedPhotos = [];
-      renderThumbs();
-
-      setStatus("Создаю сайт…", false, true);
+      sendBtn.disabled = true;
+      startThinking();
 
       try {
-        const photoHint = photos.length
-          ? `Пользователь прикрепил ${photos.length} фото. Обязательно вставь их в HTML через теги <img src="__PHOTO_1__">, <img src="__PHOTO_2__"> и так далее с красивой стилизацией (object-fit: cover, скругления, адаптивность).`
-          : "";
-
-        const prompt = `Ты — генератор сайтов. Верни ТОЛЬКО полный, готовый HTML-код одной страницы (начинай с <!DOCTYPE html>, все CSS-стили внутри <style>, JS при необходимости внутри <script>). НЕ пиши никаких пояснений, приветствий или markdown-разметки.
-${photoHint}
-${currentHtml ? "Текущий код сайта (доработай его по запросу):\n" + currentHtml : ""}
-Запрос пользователя: ${text || "Красиво размести загруженные фото на сайте"}`;
-
-        const res = await fetch(
-          `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: prompt }] }]
-            })
-          }
-        );
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: attachedImage ? prompt + ' (Пользователь прикрепил своё фото — встрой его аккуратно в главный блок сайта)' : prompt,
+            currentHtml
+          })
+        });
 
         const data = await res.json();
-        const rawCode = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const cleanHtml = stripMarkdown(rawCode);
+        stopThinking();
 
-        if (!cleanHtml || !cleanHtml.toLowerCase().includes("<html")) {
-          throw new Error("Пустой или некорректный ответ");
+        if (!res.ok || data.error) {
+          showStatus('Ошибка: ' + (data.error || 'не удалось получить ответ'), true);
+        } else if (data.html) {
+          let html = data.html;
+          // Если пользователь прикрепил фото, подставляем его вместо заглушки
+          if (attachedImage) {
+            html = html.replace(/USER_IMAGE_PLACEHOLDER/g, attachedImage);
+          }
+          currentHtml = html;
+          frame.srcdoc = currentHtml;
+          promptInput.value = '';
+          attachedImage = null;
+          imagePreviewWrap.classList.add('hidden');
+          showStatus('Готово! Потяни за полоску вниз, чтобы увидеть сайт целиком.');
         }
-
-        showSite(injectPhotos(cleanHtml, photos));
-        setStatus("Готово", false, false);
       } catch (err) {
-        setStatus("Ошибка. Проверь API-ключ и интернет", true, false);
+        stopThinking();
+        showStatus('Ошибка сети: не удалось соединиться с /api/generate', true);
+      } finally {
+        sendBtn.disabled = false;
       }
     }
 
-    sendBtn.addEventListener("click", handleSend);
-    promptInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleSend();
+    sendBtn.addEventListener('click', handleSend);
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSend();
     });
   </script>
 </body>
